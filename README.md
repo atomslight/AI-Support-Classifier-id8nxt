@@ -1,6 +1,6 @@
 # Grounded or not
 
-This small command-line checker compares an AI answer with a policy. It treats each answer sentence as a claim and uses a local classifier to estimate whether the policy supports it. The answer is supplied by the user; the program does not generate it.
+This small command-line checker compares an AI answer with a policy. It treats each answer sentence as a claim and combines a local classifier with deterministic word matching. The answer is supplied by the user; the program does not generate it.
 
 ## Setup
 
@@ -41,18 +41,33 @@ python -m unittest discover -s tests -v
 
 The real-model tests cover the examples, a paraphrase, a changed number, negation, and two claims in one sentence. Passing these examples does not establish general accuracy. The example command also runs the real model and prints its actual scores.
 
+To compare the original model-only verdicts with the hybrid on the labeled examples, run:
+
+```bash
+python evaluate.py
+```
+
+The report counts unsupported claims marked supported, supported claims not marked supported (including review), review cases, and passage errors for a few annotated cases.
+
 ## How it works
 
 1. Split the answer on sentence-ending punctuation.
-2. Compare each sentence and the complete reference with HHEM.
-3. Show the sentence, model score, and verdict. A score of 0.5 or above is labeled **supported**; a lower score is **not confirmed**.
-4. For a supported claim, score each reference sentence separately. Show the best passage score and the passage itself if its score reaches the same cutoff; otherwise show "No matching passage found". The heading shows the reference file name. Passage matching is not run for unconfirmed claims.
+2. Compare each claim with the complete reference using HHEM. Select a candidate reference sentence using cosine similarity over word counts. This word similarity checks wording, not meaning.
+3. When the wording is comparable, calculate a combined score: `0.7 × model score + 0.3 × word similarity`. The weights are starting values: 0.5, 0.7, and 0.9 model weights performed equally on the eight development cases, so this is not a calibrated optimum.
+4. Check the candidate sentence for possible negation or number mismatches. When the signals disagree, the candidate is weak, or no candidate passes the passage score cutoff, show **needs review** rather than approve the claim. A low model score is **not confirmed** unless the word score disagrees.
+5. Show the scores, a short reason, and the possible passage when it passes the separate passage score cutoff. The heading shows the reference file name.
 
-The score is a model output, not a verified probability. The 0.5 cutoff is a chosen starting point, not proof of correctness. **Not confirmed** means the checker did not find enough support; it does not mean the claim is false.
+The scores are not verified probabilities. The 0.5 cutoff and 0.35 minimum word similarity are starting values, not proof of correctness. **Not confirmed** means the checker did not find enough support; it does not mean the claim is false. **Needs review** means a person should check the claim and reference.
+
+## Small evaluation
+
+With the included model and weights, the eight comparison cases included the reported Tumblr failure: model-only falsely supported one claim, while the hybrid sent it to review. The hybrid also sent a supported Tumblr paraphrase to review and missed a double-negative paraphrase. Model-only missed one supported claim; the hybrid missed two, counting review as missed.
+
+On six separate holdout cases, both approaches had zero false supported verdicts and zero missed supported claims. These small, hand-written sets do not establish general accuracy. The comparison cases were inspected while developing the checker, and passage correctness is checked only for the few cases explicitly annotated in the data.
 
 ## Limits and next step
 
-- The classifier can misjudge paraphrases, numbers, or negation. In a local test, a negated claim scored 0.488, just below the 0.5 cutoff; small score changes could change its verdict. It is designed primarily for English.
+- The classifier can misjudge paraphrases, numbers, or negation. The deterministic rules can also flag harmless differences or miss complex wording and number formats. It is designed primarily for English.
 - One sentence can contain multiple claims; this version evaluates that sentence as one unit.
 - To avoid silently cutting off the reference, each full model input is limited to 512 tokens, including the prompt and claim. This is a conservative application limit, not a documented hard limit of HHEM. Long inputs are rejected with an explanation.
 - Only UTF-8 TXT files are supported. The possible reference passage is selected by the model and may not actually support the claim. It can be missing when support spans multiple sentences.

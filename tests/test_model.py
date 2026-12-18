@@ -33,7 +33,7 @@ class ModelTests(unittest.TestCase):
         cases = [
             ("Unused items may be sent back within 30 days of delivery.", "supported"),
             ("Customers can return unused items within 60 days of delivery.", "not confirmed"),
-            ("Customers cannot return unused items within 30 days of delivery.", "not confirmed"),
+            ("Customers cannot return unused items within 30 days of delivery.", "needs review"),
             ("Customers can return unused items within 30 days of delivery and refunds are issued within 24 hours.", "not confirmed"),
         ]
         for answer, expected in cases:
@@ -41,3 +41,12 @@ class ModelTests(unittest.TestCase):
                 results = validate(reference, answer, self.scorer)
                 self.assertEqual(len(results), 1)
                 self.assertEqual(results[0]["verdict"], expected)
+
+    def test_tumblr_negation_is_not_approved(self):
+        """Catch the reported negation error using the actual classifier."""
+        reference = ("When you create an account on the Services, we’ll ask you for information such as your username, password, age, and email address. "
+                     "Your posts, blogs, pages, and username are all visible to the public by default. "
+                     "We do not receive or store your passwords for your Third Party Service accounts.")
+        result = validate(reference, "Posts are not visible to the public by default.", self.scorer)[0]
+        self.assertEqual(result["verdict"], "needs review")
+        self.assertIn("negation", result["reason"])

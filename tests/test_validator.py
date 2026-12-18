@@ -5,7 +5,7 @@ import unittest
 from unittest.mock import patch
 
 import main
-from validator import MAX_INPUT_TOKENS, split_sentences, validate
+from validator import MAX_INPUT_TOKENS, cosine_similarity, split_sentences, validate
 
 
 class FakeScorer:
@@ -25,9 +25,9 @@ class ValidatorTests(unittest.TestCase):
 
     def test_mixed_answer(self):
         """Return a verdict for each sentence, in its original order."""
-        results = validate("Policy text.", "Returns are allowed. Refunds take one day.", FakeScorer())
+        results = validate("Returns are allowed for unused items.", "Returns are allowed for unused items. Refunds take one day.", FakeScorer())
         self.assertEqual([r["verdict"] for r in results], ["supported", "not confirmed"])
-        self.assertEqual(results[0]["reference_passage"], "Policy text.")
+        self.assertEqual(results[0]["reference_passage"], "Returns are allowed for unused items.")
         self.assertEqual(results[0]["passage_score"], 0.9)
         self.assertIsNone(results[1]["reference_passage"])
         self.assertIsNone(results[1]["passage_score"])
@@ -39,8 +39,8 @@ class ValidatorTests(unittest.TestCase):
                 """Only the whole reference supports the claim in this example."""
                 return 0.9 if reference == "First part. Second part." else 0.1
 
-        result = validate("First part. Second part.", "A claim.", WholeReferenceScorer())[0]
-        self.assertEqual(result["verdict"], "supported")
+        result = validate("First part. Second part.", "First part.", WholeReferenceScorer())[0]
+        self.assertEqual(result["verdict"], "needs review")
         self.assertIsNone(result["reference_passage"])
         self.assertEqual(result["passage_score"], 0.1)
         with patch("sys.stdout", new_callable=io.StringIO) as output:
@@ -63,7 +63,8 @@ class ValidatorTests(unittest.TestCase):
     def test_terminal_answer_needs_only_one_enter(self):
         """Read the answer once and show the matching reference passage."""
         with patch("sys.argv", ["main.py", "policy.txt"]), \
-             patch("builtins.input", return_value="Returns are allowed.") as read_answer, \
+             patch("builtins.input", return_value="Customers can return unused items within 30 days of delivery.") as read_answer, \
+             patch("main.Path.read_text", return_value="Customers can return unused items within 30 days of delivery."), \
              patch("main.HHEMScorer", return_value=FakeScorer()), \
              patch("sys.stdout", new_callable=io.StringIO) as output:
             self.assertEqual(main.main(), 0)
@@ -74,6 +75,27 @@ class ValidatorTests(unittest.TestCase):
     def test_one_sentence_can_contain_multiple_claims(self):
         """Document that simple splitting keeps combined claims together."""
         self.assertEqual(len(split_sentences("Returns are allowed and refunds take one day.")), 1)
+
+    def test_negation_and_number_conflicts_require_review(self):
+        """A high model score must not hide an obvious mismatch."""
+        class HighScorer(FakeScorer):
+            def score(self, reference, claim):
+                """Simulate a model that mistakenly supports both claims."""
+                return 0.9
+
+        reference = "Posts are visible to the public by default. Refunds take 30 days."
+        for claim, warning in [("Posts are not visible to the public by default.", "negation"),
+                               ("Refunds take 60 days.", "number")]:
+            with self.subTest(claim=claim):
+                result = validate(reference, claim, HighScorer())[0]
+                self.assertEqual(result["verdict"], "needs review")
+                self.assertIn(warning, result["reason"])
+
+    def test_word_similarity_and_unrelated_negation(self):
+        """Compare words and avoid checking negation in a different sentence."""
+        self.assertAlmostEqual(cosine_similarity("Posts are public.", "Posts are public."), 1.0)
+        result = validate("Posts are public. Passwords are not public.", "Posts are public.", FakeScorer())[0]
+        self.assertEqual(result["verdict"], "supported")
 
     def test_empty_and_oversized_inputs_are_rejected(self):
         """Reject missing content and long inputs before scoring."""

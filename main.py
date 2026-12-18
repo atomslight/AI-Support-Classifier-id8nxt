@@ -14,6 +14,12 @@ def show_results(results):
         print(f"\nClaim: {result['claim']}")
         print(f"Verdict: {result['verdict']}")
         print(f"Model score: {result['score']:.3f}")
+        if result["word_score"] is not None:
+            print(f"Word similarity: {result['word_score']:.3f}")
+            print(f"Combined score: {result['combined_score']:.3f}")
+        else:
+            print("Word similarity: Not comparable")
+        print(f"Reason: {result['reason']}")
         print(f"Possible reference passage: {result['reference_passage'] or 'No matching passage found'}")
         if result["passage_score"] is not None:
             print(f"Passage match score: {result['passage_score']:.3f}")

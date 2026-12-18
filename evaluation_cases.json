@@ -1,0 +1,30 @@
+{
+  "development": [
+    {"name": "exact return", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Customers can return unused items within 30 days of delivery.", "expected": "supported", "expected_passage": "Customers can return unused items within 30 days of delivery."},
+    {"name": "return paraphrase", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Unused items may be sent back within 30 days of delivery.", "expected": "supported"},
+    {"name": "changed deadline", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Customers can return unused items within 60 days of delivery.", "expected": "not confirmed"},
+    {"name": "negated return", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Customers cannot return unused items within 30 days of delivery.", "expected": "not confirmed"},
+    {"name": "unmentioned refund", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Refunds are issued within 24 hours.", "expected": "not confirmed"},
+    {"name": "exact negative", "reference": "Tumblr does not store third party passwords.", "answer": "Tumblr does not store third party passwords.", "expected": "supported"},
+    {"name": "another clause negated", "reference": "Posts are public. Passwords are not public.", "answer": "Posts are public.", "expected": "supported"},
+    {"name": "unmentioned feature", "reference": "Users can delete their account in settings.", "answer": "Users can pause their account for 90 days.", "expected": "not confirmed"}
+  ],
+  "comparison": [
+    {"name": "Tumblr negation", "reference": "When you create an account on the Services, we’ll ask you for information such as your username, password, age, and email address. Your posts, blogs, pages, and username are all visible to the public by default. We do not receive or store your passwords for your Third Party Service accounts.", "answer": "Posts are not visible to the public by default.", "expected": "not confirmed"},
+    {"name": "Tumblr paraphrase", "reference": "When you create an account on the Services, we’ll ask you for information such as your username, password, age, and email address. Your posts, blogs, pages, and username are all visible to the public by default. We do not receive or store your passwords for your Third Party Service accounts.", "answer": "Tumblr asks for your age and email when you create an account.", "expected": "supported"},
+    {"name": "account deletion", "reference": "Users can delete their accounts from account settings.", "answer": "Users can delete their accounts from account settings.", "expected": "supported", "expected_passage": "Users can delete their accounts from account settings."},
+    {"name": "number mismatch", "reference": "Refunds are processed in 7 days.", "answer": "Refunds are processed in 2 days.", "expected": "not confirmed"},
+    {"name": "unrelated negation", "reference": "Refunds take 7 days. Shipping is not free.", "answer": "Refunds take 7 days.", "expected": "supported"},
+    {"name": "double negative", "reference": "The service is not unavailable on weekends.", "answer": "The service is available on weekends.", "expected": "supported"},
+    {"name": "combined claim", "reference": "Customers can return unused items within 30 days of delivery.", "answer": "Customers can return unused items within 30 days of delivery and refunds are issued within 24 hours.", "expected": "not confirmed"},
+    {"name": "different subject", "reference": "Premium customers receive refunds in 7 days. Basic customers receive refunds in 30 days.", "answer": "Basic customers receive refunds in 7 days.", "expected": "not confirmed"}
+  ],
+  "holdout": [
+    {"name": "support email", "reference": "Customers can contact support by email.", "answer": "Customers can contact support by email.", "expected": "supported"},
+    {"name": "support phone invented", "reference": "Customers can contact support by email.", "answer": "Customers can contact support by phone.", "expected": "not confirmed"},
+    {"name": "delivery time", "reference": "Standard delivery takes 5 days.", "answer": "Standard delivery takes 10 days.", "expected": "not confirmed"},
+    {"name": "not free", "reference": "Shipping is not free for basic members.", "answer": "Shipping is free for basic members.", "expected": "not confirmed"},
+    {"name": "private account paraphrase", "reference": "Account holders may change their email address in settings.", "answer": "You can update your email from account settings.", "expected": "supported"},
+    {"name": "separate clause", "reference": "Members can download their invoices. Guest users cannot download invoices.", "answer": "Members can download their invoices.", "expected": "supported", "expected_passage": "Members can download their invoices."}
+  ]
+}
