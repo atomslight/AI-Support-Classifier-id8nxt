@@ -1,0 +1,17 @@
+[
+  {
+    "name": "Supported",
+    "reference": "Customers can return unused items within 30 days of delivery.",
+    "answer": "Customers can return unused items within 30 days of delivery."
+  },
+  {
+    "name": "Not supported",
+    "reference": "Customers can return unused items within 30 days of delivery.",
+    "answer": "Refunds are issued within 24 hours."
+  },
+  {
+    "name": "Mixed",
+    "reference": "Customers can return unused items within 30 days of delivery.",
+    "answer": "Customers can return unused items within 30 days of delivery. Refunds are issued within 24 hours."
+  }
+]
